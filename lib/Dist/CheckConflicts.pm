@@ -195,10 +195,12 @@ sub _check_version {
             ${ ${ $mod . '::' }{VERSION} };
         };
 
-        if ($version le $conflict_ver) {
+        my $display_version = defined $version ? $version : 'unknown';
+
+        if (!defined $version || $version le $conflict_ver) {
             warn <<EOF;
 Conflict detected for $DISTS{$for}:
-  $mod is version $version, but must be greater than version $conflict_ver
+  $mod is version $display_version, but must be greater than version $conflict_ver
 EOF
             return;
         }
@@ -278,11 +280,12 @@ sub calculate_conflicts {
 
         warn "Warning: $conflict did not compile" if not $success;
         my $installed = $success ? $conflict->VERSION : 'unknown';
+        $installed = 'unknown' if not defined $installed;
         push @ret, {
             package   => $conflict,
             installed => $installed,
             required  => $conflicts{$conflict},
-        } if not $success or $installed le $conflicts{$conflict};
+        } if not $success or $installed eq 'unknown' or $installed le $conflicts{$conflict};
     }
 
     return sort { $a->{package} cmp $b->{package} } @ret;
